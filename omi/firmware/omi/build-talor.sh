@@ -17,5 +17,5 @@ cd "$sdk"
 west build -b omi/nrf5340/cpuapp "$fw/omi" --sysbuild -d "$build/sysbuild" -- \
   -DBOARD_ROOT="$fw" -Domi_CONF_FILE="$fw/omi/omi.conf" -Domi_EXTRA_CONF_FILE="$fw/omi/talor.conf"
 python3 "$fw/tests/check_ota_slot_geometry.py" --generated "$build/sysbuild/partitions.yml"
-python3 "$fw/scripts/dev_ota.py" --tag talor.1 --out "$build/package" --package-only "$build/sysbuild/dfu_application.zip"
-cp "$build/package/Omi_CV1_OTA_v3.0.26+talor.1.zip" "$out/Talor-CV1-3.0.26+talor.1-OTA.zip"
+python3 "$fw/scripts/dev_ota.py" --tag talor.2 --out "$build/package" --package-only "$build/sysbuild/dfu_application.zip"
+cp "$build/package/Omi_CV1_OTA_v3.0.26+talor.2.zip" "$out/Talor-CV1-3.0.26+talor.2-OTA.zip"

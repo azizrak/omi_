@@ -33,6 +33,9 @@
 #include "safe_mode.h"
 #include "spi_flash.h"
 #include "wdog_facade.h"
+#ifdef CONFIG_TALOR_STATUS_LED
+#include "talor_status_led.h"
+#endif
 
 LOG_MODULE_REGISTER(main, CONFIG_LOG_DEFAULT_LEVEL);
 
@@ -79,6 +82,11 @@ void set_led_state()
         led_off();
         return;
     }
+
+#ifdef CONFIG_TALOR_STATUS_LED
+    talor_status_led_update();
+    return;
+#endif
 
     bool charging_light = false;
 #ifdef CONFIG_OMI_ENABLE_BATTERY

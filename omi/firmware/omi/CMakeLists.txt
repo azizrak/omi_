@@ -33,6 +33,10 @@ file(GLOB app_sources
     src/imu.c
 )
 
+if(CONFIG_TALOR_STATUS_LED)
+    list(APPEND app_sources src/talor_status_led.c)
+endif()
+
 if(CONFIG_OMI_ENABLE_T5838_AAD)
     # Hardware AAD is integrated into mic.c; t5838_aad.c is the low-level driver.
     list(APPEND app_sources src/t5838_aad.c)

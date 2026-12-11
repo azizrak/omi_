@@ -17,7 +17,9 @@ Live text arrives in short phrases. **Finish** processes the last phrase and ope
 
 ## Consumer CV1 firmware
 
-Talor targets the nRF5340 application core and retains Omi's audio service, codec ID 21, 16 kHz mono microphone input and 20 ms Opus frames. The Talor profile sets the Bluetooth name and device information and disables offline SD recording and haptics. The signed application version is 3.0.26 and the Bluetooth firmware revision is 3.0.26+talor.1. A previously saved custom Bluetooth name takes precedence over the default.
+Talor targets the nRF5340 application core and retains Omi's audio service, codec ID 21, 16 kHz mono microphone input and 20 ms Opus frames. The Talor profile sets the Bluetooth name and device information and disables offline SD recording and haptics. The signed application version is 3.0.26 and the Bluetooth firmware revision is 3.0.26+talor.2. A previously saved custom Bluetooth name takes precedence over the default.
+
+A soft green LED indicates an unmuted, subscribed audio stream with sufficient BLE MTU. A new connection shows blue for one status tick if audio has not started. Active charging shows amber when the stream is idle. Idle and charge-complete are dark. The saved brightness scales all three colors. The main loop updates normal status about once a second. Recovery, shutdown and dock-wake indications retain their upstream behavior.
 
 Follow the [upstream CV1 build guide](omi/firmware/omi/BUILD.md) to prepare the pinned NCS 2.9.0 SDK and matching west environment, then run the Talor build from the repository root. Use a scratch path outside this checkout.
 

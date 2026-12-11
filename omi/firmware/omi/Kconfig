@@ -56,6 +56,11 @@ config OMI_ENABLE_RFSW_CTRL
         "Enable RFSwitch Control support."
     default y
 
+config TALOR_STATUS_LED
+    bool "Talor live-session and charging lights"
+    depends on OMI_ENABLE_BATTERY
+    default n
+
 config OMI_ENABLE_MONITOR
     bool "Enable monitoring/metrics system"
     help
