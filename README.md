@@ -1,176 +1,48 @@
-<div align="center">
+# Talor
 
-# **omi**
+Talor pairs an Omi Consumer CV1 voice pendant with a Mac. Start a session to see a live English transcript. Finish it to get a short summary. Speech recognition and summarization run locally.
 
-### A 2nd brain you trust more than your 1st
+## Mac app
 
-Omi captures your screen and conversations, transcribes in real-time, generates summaries and action items, and gives you an AI chat that remembers everything you've seen and heard. Works on desktop, phone and wearables.
-
-[![Discord](https://img.shields.io/discord/1192313062041067520?label=Discord&logo=discord&logoColor=white&style=for-the-badge)](http://discord.omi.me)&ensp;
-[![GitHub Repo stars](https://img.shields.io/github/stars/BasedHardware/Omi?style=for-the-badge)](https://github.com/BasedHardware/Omi)&ensp;
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
-
-[Website](https://omi.me/) · [Developer Docs](https://docs.omi.me/) · [Help Center](https://help.omi.me) · [Discord](http://discord.omi.me)
-
-</div>
-
-## What is Omi?
-
-Omi is an open-source AI wearable platform: a necklace that captures conversations, apps for phone and desktop, and a backend that turns what you say into memory you can search and chat with. The mobile apps, desktop apps, backend, firmware, and hardware designs are all open source in this repository (MIT); the hosted Omi Cloud service and paid plans are described at [omi.me](https://www.omi.me/).
-
-## Quick Start
-
-### macOS
+The Apple silicon build supports macOS 14 and later. Build with Apple's Command Line Tools, CMake, Python 3, Git and an internet connection for the first build. The script pins the inference dependencies, verifies the summary model checksum and creates a locally signed app.
 
 ```sh
-git clone https://github.com/BasedHardware/omi.git && cd omi/desktop/macos && ./run.sh --yolo
+./desktop/macos/Talor/build.sh
+open desktop/macos/Talor/.build/Talor.app
 ```
 
-Builds the macOS app, connects to the cloud backend, and launches. No env files, no credentials, no local backend.
+Select **Pendant**, click **Start session**, and choose the nearby device. Talor discovers the Omi audio service by UUID, so both stock Omi names and Talor names work. The device must be powered and available to the Mac. **Mac microphone** uses the same local recognition and summary pipeline. macOS requests access when you start using that input.
 
-> **Requirements:** macOS 14+, [Xcode](https://developer.apple.com/xcode/) (includes Swift & code signing), [Node.js](https://nodejs.org/)
+Live text arrives in short phrases. **Finish** processes the last phrase and opens the summary. Talor bundles Whisper tiny.en for transcription and Qwen2.5-1.5B-Instruct for summaries. Both run on CPU. The latest transcript and summary are saved in `~/Library/Application Support/Talor/session.json`. A new recording replaces that session. Audio is processed in memory. The built app runs offline.
 
-### Windows
+## Consumer CV1 firmware
 
-```powershell
-git clone https://github.com/BasedHardware/omi.git
-cd omi\desktop\windows
-npm install
-copy .env.example .env
-npm run dev
+Talor targets the nRF5340 application core and retains Omi's audio service, codec ID 21, 16 kHz mono microphone input and 20 ms Opus frames. The Talor profile sets the Bluetooth name and device information and disables offline SD recording and haptics. The signed application version is 3.0.26 and the Bluetooth firmware revision is 3.0.26+talor.1. A previously saved custom Bluetooth name takes precedence over the default.
+
+Follow the [upstream CV1 build guide](omi/firmware/omi/BUILD.md) to prepare the pinned NCS 2.9.0 SDK and matching west environment, then run the Talor build from the repository root. Use a scratch path outside this checkout.
+
+```sh
+TALOR_NCS_DIR=/path/to/ncs/v2.9.0 ./omi/firmware/omi/build-talor.sh /tmp/talor-fw "$PWD/out"
 ```
 
-Starts the Windows desktop app from source using the public config in `.env.example`.
+The output is an application-only development OTA for a compatible CV1 bootloader and version floor. The Mac app also works with compatible stock firmware. The bootloader, network core and J-Link recovery procedure are documented in the [CV1 bootloader guide](omi/firmware/docs/cv1-bootloader.md).
 
-> **Requirements:** [Node.js](https://nodejs.org/)
+## Chip antenna for the jewelry core
 
-In a development worktree, run `make setup` once. It installs the Git hooks and syncs the pinned backend Python environment that some pre-push checks use. Mobile and desktop environments stay opt-in.
+The published v1.2 mainboard routes the shared RF feed to PP1 (`RF_COM`). Its circuit includes the U3 diplexer and U10 RF switch. A spring contact couples the stock board to the case. The firmware's RF-switch control is part of that radio circuit. Installing this firmware leaves the stock board's physical RF path in place. [Consumer schematic](omi/hardware/consumer/electrical/mainboard/schematic.pdf) · [Consumer BOM](omi/hardware/consumer/bom/omi-bom.csv)
 
-```bash
-make setup
+For the tapered jewelry design, the proposed Bluetooth radiator is a Johanson **2450AT18A0100001E** ceramic chip antenna in the exposed polymer tip. Its supplier specifies 2.4–2.5 GHz, a 3.2 × 1.6 mm package outline and PCB corner placement. Route the RF feed to a matched antenna footprint on a revised PCB or dedicated RF carrier, eliminating the parallel PP1/case branch. Retain the rear charging contacts. Use the manufacturer's layer clearances and mounting pattern, then tune the matching network on the assembled pendant. This part is a Bluetooth-only design candidate. The original board's 5 GHz function would require a different RF design. [Johanson datasheet](https://www.johansontechnology.com/docs/3827/Antenna-2450AT18A0100001E-Rev4.0.pdf)
+
+The handoff's 3.6 mm exposed tip is a CAD dimension. Final antenna clearance, matching values and usable on-body range need measurement with the actual PCB, battery, chain and metal setting. The fork includes the original Omi hardware reference and this integration proposal. A routed and measured Talor antenna board is still outstanding.
+
+## Verification
+
+```sh
+./desktop/macos/Talor/Tests/run.sh
+make -C omi/firmware/tests test
+python3 omi/firmware/scripts/check_cv1_mtu.py omi/firmware/omi/src/lib/core/transport.c
 ```
 
-<details>
-<summary>Full Installation</summary>
+The Mac audio test encodes spoken English into CV1-size Opus frames, fragments the frames into BLE notifications, reassembles and decodes them, and checks the recognized words. The firmware tests cover packet boundaries, retained state, shutdown, battery handling and OTA packaging. Physical BLE streaming, OTA installation and on-body RF testing require a powered pendant.
 
-For local development with the full backend stack:
-
-1. Install prerequisites
-
-```bash
-xcode-select --install
-uv --version
-```
-
-2. Clone and configure
-
-```bash
-git clone https://github.com/BasedHardware/omi.git
-cd omi/desktop/macos
-cp ../../backend/.env.template ../../backend/.env
-```
-
-3. Build and run
-
-```bash
-./run.sh
-```
-
-See [desktop/macos/README.md](desktop/macos/README.md) for environment variables and credential setup.
-
-### Mobile App
-
-```bash
-cd app && bash setup.sh ios    # or: bash setup.sh android
-```
-
-</details>
-
-<p align="center">
-  <a href="https://macos.omi.me"><img src="docs/assets/readme/download-macos-badge.png" alt="Download for macOS" height="50"></a>
-  <a href="https://apps.apple.com/us/app/friend-ai-wearable/id6502156163"><img src="docs/assets/readme/download-appstore-badge.png" alt="Download on the App Store" height="50"></a>
-  <a href="https://play.google.com/store/apps/details?id=com.friend.ios"><img src="docs/assets/readme/download-gplay-badge.png" alt="Get it on Google Play" height="50"></a>
-</p>
-
-<p align="center">
-  <a href="https://app.omi.me">Try in Browser</a>
-</p>
-
-<details>
-<summary>How it works</summary>
-
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                      Your Devices                       │
-│                                                         │
-│  ┌──────────┐  ┌──────────────┐  ┌───────────────────┐  │
-│  │ Omi      │  │ macOS App    │  │ Mobile App        │  │
-│  │ Wearable │  │ (Swift/Python) │  │ (Flutter)         │  │
-│  └────┬─────┘  └──────┬───────┘  └────────┬──────────┘  │
-│       │    BLE         │   HTTPS/WS        │             │
-└───────┼────────────────┼───────────────────┼─────────────┘
-        │                │                   │
-        ▼                ▼                   ▼
-┌─────────────────────────────────────────────────────────┐
-│                    Omi Backend (Python)                  │
-│                                                         │
-│  ┌─────────┐  ┌──────────┐  ┌─────────┐  ┌──────────┐  │
-│  │ Listen  │  │ Pusher   │  │ VAD     │  │ Diarizer │  │
-│  │ (REST)  │  │ (WS)     │  │ (GPU)   │  │ (GPU)    │  │
-│  └─────────┘  └──────────┘  └─────────┘  └──────────┘  │
-│  ┌─────────┐  ┌──────────┐  ┌─────────┐  ┌──────────┐  │
-│  │ STT     │  │ Firestore│  │ Redis   │  │ LLMs     │  │
-│  │         │  │ (DB)     │  │ (Cache) │  │ (AI)     │  │
-│  └─────────┘  └──────────┘  └─────────┘  └──────────┘  │
-└─────────────────────────────────────────────────────────┘
-```
-
-| Component | Path | Stack |
-|-----------|------|-------|
-| **macOS app** | [`desktop/macos/`](desktop/macos/) | Swift, SwiftUI, Python desktop backend |
-| Mobile app | [`app/`](app/) | Flutter (iOS & Android) |
-| Backend API | [`backend/`](backend/) | Python, FastAPI, Firebase |
-| Firmware | [`omi/`](omi/) | nRF, Zephyr, C |
-| Omi Glass | [`omiGlass/`](omiGlass/) | ESP32-S3, C |
-| SDKs | [`sdks/`](sdks/) | Device (Python/Swift/RN + multi-lang protocol) |
-| AI Personas | [`web/personas-open-source/`](web/personas-open-source/) | Next.js |
-
-</details>
-
-## Documentation
-
-Everything for builders lives at **[docs.omi.me](https://docs.omi.me)**: apps and webhooks, the Developer API, the MCP server, the CLI, SDKs, hardware, and how Omi works. End-user guides live in the [help center](https://help.omi.me).
-
-- [What is Omi](https://docs.omi.me/doc/get_started/what-is-omi) · [Choose your path](https://docs.omi.me/doc/get_started/choose-your-path)
-- [Developer API](https://docs.omi.me/doc/developer/api/overview) · [API reference](https://docs.omi.me/api-reference/introduction)
-- [Build apps](https://docs.omi.me/doc/developer/apps/Introduction) · [MCP server](https://docs.omi.me/doc/developer/mcp/introduction) · [CLI](https://docs.omi.me/doc/developer/cli/introduction) · [SDKs](https://docs.omi.me/doc/developer/sdk/sdk)
-- [Hardware & firmware](https://docs.omi.me/doc/hardware/OmiConsumer) · [Open hardware files](https://docs.omi.me/doc/hardware/consumer/index)
-- [Developer changelog](https://docs.omi.me/doc/reference/changelog)
-
-## Omi Hardware
-
-![Omi](https://github.com/user-attachments/assets/7a658366-9e02-4057-bde5-a510e1f0217a)
-
-Open-source AI wearables that pair with the mobile app for continuous capture.
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/834d3fdb-31b5-4f22-ae35-da3d2b9a8f59" alt="Omi Wearable" width="49%" />
-  <img src="https://github.com/user-attachments/assets/fdad4226-e5ce-4c55-b547-9101edfa3203" alt="Omi Glass" width="49%" />
-</p>
-
-- [Buy Omi](https://www.omi.me/pages/product) · [Buy Omi Glass Dev Kit](https://www.omi.me/glass)
-- [Hardware docs](https://docs.omi.me/doc/hardware/OmiConsumer) · [Open hardware files](https://docs.omi.me/doc/hardware/consumer/index)
-- [Flash firmware](https://docs.omi.me/doc/get_started/Flash_device) · [Integrate your own wearable](https://docs.omi.me/doc/integrations)
-
-## Contributing
-
-Contributions are welcome: bug reports with reproductions, apps and integrations built on the platform, community ports, and core PRs. Read the [contribution guide](https://docs.omi.me/doc/developer/Contribution) and [`CONTRIBUTING.md`](CONTRIBUTING.md) first; [`PRODUCT.md`](PRODUCT.md) describes the product direction and invariants. Paid, team-posted [bounties](https://docs.omi.me/doc/contribute/bounties) appear on issues labeled "Paid Bounty 💰".
-
-Community: [Discord](http://discord.omi.me) · [Code of Conduct](CODE_OF_CONDUCT.md). User support: [help.omi.me](https://help.omi.me). Business and legal: [team@basedhardware.com](mailto:team@basedhardware.com).
-
-## License
-
-MIT. See [LICENSE](LICENSE).
-
-<!-- SCA-2129 planted freeze test marker (2026-11-23): a docs-only product PR touching no backend service; it must land during a backend-integration-only incident freeze. -->
+Talor is based on [BasedHardware/omi](https://github.com/BasedHardware/omi). The upstream license and original source history are included.

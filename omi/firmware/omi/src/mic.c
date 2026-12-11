@@ -403,9 +403,11 @@ static void enter_hw_aad(void)
      * slave latency here was causing dropped BLE connections. */
     /* Keep the SD powered while a phone is connected so it can sync recordings at
      * any time; only cut SD power when offline + idle. */
+#ifdef CONFIG_OMI_ENABLE_OFFLINE_STORAGE
     if (!is_connected) {
         sd_request_power(false);
     }
+#endif
 
     atomic_set(&aad_in_sleep, 1);
 
@@ -428,7 +430,9 @@ static void exit_hw_aad(void)
     t5838_aad_release_clk(); /* hand CLK back to the PDM peripheral */
     atomic_set(&aad_in_sleep, 0);
     atomic_set(&aad_woke, 1); /* reset silence timer in mic ctx */
+#ifdef CONFIG_OMI_ENABLE_OFFLINE_STORAGE
     sd_request_power(true);   /* power on + remount SD before audio starts flowing */
+#endif
     mic_resume();             /* dmic START reclaims CLK via pinctrl */
     LOG_INF("AAD: WAKE -> mic resumed");
 }
@@ -486,8 +490,12 @@ static void aad_track_silence(const int16_t *buf, size_t n)
      * BLE link stays up (only the mic + PDM sleep); sound resumes streaming.
      * BUT never sleep while a BLE sync transfer is running: the AAD entry +
      * conn-param low-power would stall the sync. Defer sleep until it finishes. */
-    if (!atomic_get(&aad_in_sleep) && !storage_transfer_active() &&
-        (now - aad_last_voice_ms) >= CONFIG_OMI_VAD_HOLD_MS) {
+#ifdef CONFIG_OMI_ENABLE_OFFLINE_STORAGE
+    if (storage_transfer_active()) {
+        return;
+    }
+#endif
+    if (!atomic_get(&aad_in_sleep) && (now - aad_last_voice_ms) >= CONFIG_OMI_VAD_HOLD_MS) {
         atomic_set(&aad_req_sleep, 1);
         k_sem_give(&aad_sem);
     }

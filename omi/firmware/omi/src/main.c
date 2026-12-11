@@ -136,7 +136,7 @@ static int suspend_unused_modules(void)
 int main(void)
 {
     int ret;
-    printk("Starting omi ...\n");
+    printk("Starting %s ...\n", CONFIG_BT_DEVICE_NAME);
 
 #ifdef CONFIG_OMI_NATIVE_SIM
     safe_mode_early_boot();
@@ -276,6 +276,7 @@ int main(void)
     activate_button_work();
 #endif
 
+#ifdef CONFIG_OMI_ENABLE_OFFLINE_STORAGE
     // SD Card
     ret = app_sd_init();
     if (ret) {
@@ -283,6 +284,9 @@ int main(void)
         error_sd_card();
         return ret;
     }
+#else
+    app_sd_power_off_electrical();
+#endif
 
     /* app_sd_init() clears the in-memory write-pause bit. Re-apply the
      * persisted mute so a reboot cannot resume capture (issue #5054). */

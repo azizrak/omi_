@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.hodzhalabs.talor</string>
+<key>CFBundleExecutable</key><string>Talor</string>
+<key>CFBundleName</key><string>Talor</string>
+<key>CFBundleDisplayName</key><string>Talor</string>
+<key>CFBundleIconFile</key><string>Talor.icns</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSMicrophoneUsageDescription</key><string>Talor uses the Mac microphone when you select it for a transcription session.</string>
+<key>NSBluetoothAlwaysUsageDescription</key><string>Talor connects to your pendant to transcribe its microphone audio on this Mac.</string>
+<key>NSHighResolutionCapable</key><true/>
+</dict></plist>
